@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7c5cff">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>لعبة لقّى الزوج</title>
+<meta name="claude:search" content="Memory matching game for young children in Arabic. Flip cards with animals and find the matching pairs. Colorful, big buttons, with levels and a star counter. Similar to Memory or Concentration.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#fff4d6; --ink:#2b2250; --card-back:#7c5cff; --card-front:#ffffff; --good:#2fbf71; --accent:#ff7a59; --shadow:#2b225033;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#241c4a; --ink:#fff4d6; --card-front:#3a2f70; --card-back:#9a82ff; --shadow:#0006}
+}
+:root[data-theme="dark"]{--bg:#241c4a; --ink:#fff4d6; --card-front:#3a2f70; --card-back:#9a82ff; --shadow:#0006}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo","Segoe UI",Tahoma,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px}
+h1{font-size:2rem;margin:8px 0 4px;text-align:center}
+.bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0 16px}
+.pill{background:var(--card-front);padding:8px 16px;border-radius:999px;font-weight:700;font-size:1.1rem;box-shadow:0 3px 0 var(--shadow)}
+button{font:inherit;font-weight:700;font-size:1.1rem;border:0;border-radius:999px;padding:10px 20px;background:var(--accent);color:#fff;box-shadow:0 4px 0 var(--shadow);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+button:focus-visible,.card:focus-visible{outline:4px solid var(--good);outline-offset:3px}
+.grid{display:grid;gap:10px;width:100%;max-width:420px}
+.card{aspect-ratio:1;perspective:600px;border:0;padding:0;background:none;box-shadow:none;border-radius:18px}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .35s}
+.card.open .inner,.card.done .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:18px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;box-shadow:0 4px 0 var(--shadow)}
+.back{background:var(--card-back);font-size:2rem;color:#fff}
+.front{background:var(--card-front);transform:rotateY(180deg);font-size:clamp(2rem,12vw,3.4rem)}
+.card.done .front{background:#c8f5d9}
+.win{display:none;text-align:center;margin-top:20px}
+.win.show{display:block}
+.win .big{font-size:3rem}
+@media (prefers-reduced-motion:reduce){.inner{transition:none}}
+</style>
+</head>
+<body>
+<h1>لعبة لقّى الزوج</h1>
+<div class="bar">
+  <span class="pill">المحاولات: <span id="moves">0</span></span>
+  <span class="pill">⭐ <span id="stars">0</span></span>
+  <button id="restart">لعبة جديدة</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="win" id="win">
+  <div class="big">🎉 برافو! 🎉</div>
+  <p id="winText"></p>
+  <button id="next">المرحلة الجاية</button>
+</div>
+<script>
+var ANIMALS=["🐶","🐱","🐰","🦁","🐸","🐵","🐼","🐯","🐘","🦊"];
+var level=0, sizes=[[2,2],[3,2],[4,3],[4,4]], first=null, lock=false, moves=0, matched=0, stars=0;
+var grid=document.getElementById("grid");
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function start(){
+  var s=sizes[Math.min(level,sizes.length-1)], cols=s[0], rows=s[1], pairs=cols*rows/2;
+  var pick=shuffle(ANIMALS.slice()).slice(0,pairs);
+  var deck=shuffle(pick.concat(pick));
+  grid.style.gridTemplateColumns="repeat("+cols+",1fr)";
+  grid.innerHTML=""; first=null; lock=false; moves=0; matched=0;
+  document.getElementById("moves").textContent=0;
+  document.getElementById("win").classList.remove("show");
+  deck.forEach(function(e){
+    var b=document.createElement("button");
+    b.className="card"; b.setAttribute("aria-label","بطاقة");
+    b.innerHTML='<div class="inner"><div class="face back">❓</div><div class="face front">'+e+'</div></div>';
+    b.dataset.v=e;
+    b.addEventListener("click",function(){flip(b,pairs)});
+    grid.appendChild(b);
+  });
+}
+function flip(c,pairs){
+  if(lock||c.classList.contains("open")||c.classList.contains("done"))return;
+  c.classList.add("open");
+  if(!first){first=c;return}
+  moves++; document.getElementById("moves").textContent=moves;
+  if(first.dataset.v===c.dataset.v){
+    first.classList.replace("open","done"); c.classList.replace("open","done");
+    first=null; matched++;
+    if(matched===pairs){
+      stars+=3; document.getElementById("stars").textContent=stars;
+      document.getElementById("winText").textContent="لقيتي كاع الأزواج فـ "+moves+" محاولات";
+      document.getElementById("win").classList.add("show");
+    }
+  } else {
+    lock=true; var a=first; first=null;
+    setTimeout(function(){a.classList.remove("open");c.classList.remove("open");lock=false},800);
+  }
+}
+document.getElementById("restart").addEventListener("click",start);
+document.getElementById("next").addEventListener("click",function(){level++;start()});
+start();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
